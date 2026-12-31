@@ -3,15 +3,26 @@ on:
   schedule:
     - cron: "2,17,32,47 * * * *"
   workflow_dispatch:
+concurrency:
+  group: ict-scanner
+  cancel-in-progress: false
 jobs:
   scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python scanner.py
+      - name: Scan loop every 15 minutes
         env:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          for i in $(seq 1 23); do
+            echo "=== scan $i $(date -u) ==="
+            python scanner.py || true
+            sleep 900
+          done
+          python scanner.py || true
